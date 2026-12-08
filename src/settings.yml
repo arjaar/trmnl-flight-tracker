@@ -88,23 +88,28 @@ custom_fields:
 - keyname: fr24_api_token
   field_type: password
   name: Flightradar24 API token
-  description: Optional paid FR24 API token. Enables live positions and route lookups for the selected flight, including ADSB.lol contacts. Required even if you have an FR24 website subscription.
+  description: Optional. Your own FR24 API token (not a website Silver/Gold login). Enables live positions and route lookups, including for ADSB.lol contacts. Each installer uses their own token under their FR24 API plan terms; do not share tokens. Website subscriptions do not grant API access.
   placeholder: Optional
   optional: true
   group: Data providers
 - keyname: flightaware_api_key
   field_type: password
   name: FlightAware AeroAPI key
-  description: Optional AeroAPI v4 key used when FR24 is unavailable or not preferred.
+  description: Optional. Your own AeroAPI v4 key used when FR24 is unavailable or not preferred. Each installer supplies their own key under their AeroAPI plan; personal plans may not permit public redistribution of data.
   placeholder: Optional
   optional: true
   group: Data providers
 - keyname: author_bio
   name: About This Plugin
   field_type: author_bio
-  description: Built by Barrett in NorCal. Identifies overhead flying objects from public and paid data sources. For support, open an issue on <a href="https://github.com/brwoodside/trmnl-flight-tracker/issues" target="_blank" rel="noopener noreferrer">GitHub</a>. Follow <a href="https://x.com/exploreml" target="_blank" rel="noopener noreferrer">@exploreml on X</a>.
+  description: >-
+    Developed and maintained by Arjun. Based on the original work by Barrett
+    Woodside. Support and bug reports:
+    <a href="https://github.com/arjaar/trmnl-flight-tracker/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
   category: travel
-  github_url: https://github.com/brwoodside/trmnl-flight-tracker
+  github_url: https://github.com/arjaar/trmnl-flight-tracker
 name: Overhead Flight Tracker
-description: Closest aircraft overhead
+description: >-
+  Find the closest aircraft overhead with a live radar scope, flight details
+  and configurable observation location.
 refresh_interval: 15
