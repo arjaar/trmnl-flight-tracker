@@ -10,7 +10,6 @@ refresh_interval_floor: ''
 polling_url: 'https://api.adsb.lol/v2/point/{% if lat_lon != blank %}{{ lat_lon | split: '','' | first | strip }}/{{ lat_lon | split: '','' | last | strip }}{% else %}{{ latitude }}/{{ longitude }}{% endif %}/{{ radius_nm }}'
 polling_headers: Accept=application/json
 polling_body: ''
-id: 456500
 oauth_enabled: 'false'
 oauth_pkce_enabled: 'no'
 oauth_authorize_url: ''
