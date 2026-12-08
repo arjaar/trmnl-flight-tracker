@@ -251,7 +251,7 @@ IATA_TO_ICAO = {
 }
 ICAO_TO_IATA = {icao: iata for iata, icao in IATA_TO_ICAO.items()}
 # ponytail: kiwi CDN by IATA; swap host if hotlink dies
-AIRLINE_LOGO_URL = "https://images.kiwi.com/airlines/64/{iata}.png"
+AIRLINE_LOGO_URL = "https://images.kiwi.com/airlines/128/{iata}.png"
 
 # Provider descriptions are more specific and always win. This deliberately
 # compact fallback covers common, unambiguous ICAO designators without adding a

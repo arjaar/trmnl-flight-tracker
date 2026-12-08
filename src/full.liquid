@@ -62,8 +62,8 @@ classes so device fonts, responsive sizes, and content fitting stay native.
 
   .airline-logo {
     display: block;
-    max-height: 48px;
-    width: auto;
+    width: 96px;
+    height: 96px;
     object-fit: contain;
   }
 </style>
@@ -117,15 +117,17 @@ classes so device fonts, responsive sizes, and content fitting stay native.
 
     {% if has_aircraft %}
       <div class="flex flex--col flex--left stretch gap--small lg:gap--large">
-        <div class="flex flex--col flex--left gap--none w--full">
+        <div class="flex flex--row flex--center-y gap--small w--full">
+          <div class="flex flex--col flex--left gap--none stretch">
+            <span class="label lg:label--large">Closest contact</span>
+            <span class="value value--large lg:value--xlarge" data-value-fit="true">{{ aircraft.identifier }}</span>
+            <span class="title lg:title--large w--full" data-clamp="1">{{ aircraft.operator | default: "Airline unavailable" }}</span>
+            <span class="description lg:description--large w--full" data-clamp="1">{{ aircraft.route }}</span>
+            <span class="label lg:label--large w--full" data-clamp="2">{{ aircraft.registration | default: "Registration unavailable" }} · {{ aircraft.aircraft_name | default: aircraft.aircraft_type | default: "Aircraft unavailable" }}</span>
+          </div>
           {% if aircraft.logo_url %}
-            <img class="airline-logo image-dither" src="{{ aircraft.logo_url }}" alt="{{ aircraft.operator | default: '' }}" width="64" height="64">
+            <img class="airline-logo image-dither no-shrink" src="{{ aircraft.logo_url }}" alt="{{ aircraft.operator | default: '' }}" width="96" height="96">
           {% endif %}
-          <span class="label lg:label--large">Closest contact</span>
-          <span class="value value--large lg:value--xlarge" data-value-fit="true">{{ aircraft.identifier }}</span>
-          <span class="title lg:title--large w--full" data-clamp="1">{{ aircraft.operator | default: "Airline unavailable" }}</span>
-          <span class="description lg:description--large w--full" data-clamp="1">{{ aircraft.route }}</span>
-          <span class="label lg:label--large w--full" data-clamp="2">{{ aircraft.registration | default: "Registration unavailable" }} · {{ aircraft.aircraft_name | default: aircraft.aircraft_type | default: "Aircraft unavailable" }}</span>
         </div>
         <div class="divider"></div>
         <div class="grid grid--cols-2 portrait:grid--cols-3 stretch gap--small lg:gap--large">
