@@ -26,6 +26,8 @@ from typing import Any, Iterable
 FR24_URL = "https://fr24api.flightradar24.com/api/live/flight-positions/full"
 FR24_SUMMARY_URL = "https://fr24api.flightradar24.com/api/flight-summary/light"
 FLIGHTAWARE_URL = "https://aeroapi.flightaware.com/aeroapi/flights/search/advanced"
+# ponytail: static callsign→route DB, not live OD; FR24/FA if accuracy matters
+ADSBD_CALLSIGN_URL = "https://api.adsbdb.com/v0/callsign"
 # Leave time inside TRMNL's five-second runtime for fallback and formatting.
 PAID_PROVIDER_BUDGET_SECONDS = 3.0
 PROVIDER_TIMEOUT_SECONDS = 1.4
@@ -247,6 +249,9 @@ IATA_TO_ICAO = {
     "YV": "ASH",
     "YX": "RPA",
 }
+ICAO_TO_IATA = {icao: iata for iata, icao in IATA_TO_ICAO.items()}
+# ponytail: kiwi CDN by IATA; swap host if hotlink dies
+AIRLINE_LOGO_URL = "https://images.kiwi.com/airlines/64/{iata}.png"
 
 # Provider descriptions are more specific and always win. This deliberately
 # compact fallback covers common, unambiguous ICAO designators without adding a
@@ -466,6 +471,19 @@ def _flight_identity(value: Any) -> tuple[str, str | None] | None:
         if icao:
             return (f"{icao}{number}", AIRLINE_NAMES.get(icao))
     return None
+
+
+def _airline_logo_url(candidate: dict[str, Any]) -> str | None:
+    """Build a logo URL from the flight's IATA airline code when known."""
+    identity = _flight_identity(candidate.get("callsign")) or _flight_identity(
+        candidate.get("flight")
+    )
+    if not identity:
+        return None
+    iata = ICAO_TO_IATA.get(identity[0][:3])
+    if not iata:
+        return None
+    return AIRLINE_LOGO_URL.format(iata=iata)
 
 
 def _airline_name(
@@ -1060,6 +1078,110 @@ def _try_fr24_summary_route(
     return enriched
 
 
+def _adsbdb_airport(value: Any) -> str | None:
+    if not isinstance(value, dict):
+        return _clean_text(value)
+    return _clean_text(_coalesce(value.get("iata_code"), value.get("icao_code")))
+
+
+def _fetch_adsbdb_route(
+    candidate: dict[str, Any], config: dict[str, Any]
+) -> dict[str, Any]:
+    """Fill missing origin/destination from adsbdb's free callsign route table."""
+    identity = _flight_identity(candidate.get("callsign")) or _flight_identity(
+        candidate.get("flight")
+    )
+    if not identity or identity[0] == _route_token(candidate.get("registration")):
+        return candidate
+    payload = _fetch_json(
+        f"{ADSBD_CALLSIGN_URL}/{urllib.parse.quote(identity[0])}",
+        deadline=config["request_deadline"],
+    )
+    response = payload.get("response")
+    route = response.get("flightroute") if isinstance(response, dict) else None
+    if not isinstance(route, dict):
+        return candidate
+
+    summary_origin = _adsbdb_airport(route.get("origin"))
+    summary_destination = _adsbdb_airport(route.get("destination"))
+    for current, replacement in (
+        (candidate.get("origin"), summary_origin),
+        (candidate.get("destination"), summary_destination),
+    ):
+        current_code = _route_token(current)
+        replacement_code = _route_token(replacement)
+        if (
+            current_code
+            and replacement_code
+            and len(current_code) == len(replacement_code)
+            and current_code != replacement_code
+        ):
+            return candidate
+
+    enriched = dict(candidate)
+    enriched["origin"] = _clean_text(_coalesce(candidate.get("origin"), summary_origin))
+    enriched["destination"] = _clean_text(
+        _coalesce(candidate.get("destination"), summary_destination)
+    )
+    filled = any(enriched.get(key) and not candidate.get(key) for key in ("origin", "destination"))
+    if filled:
+        enriched["route_enriched"] = True
+        enriched["route_source"] = "adsbdb"
+        if not enriched.get("route_observed_at"):
+            enriched["route_observed_at"] = _now_utc().isoformat()
+    return enriched
+
+
+def _try_adsbdb_route(
+    candidate: dict[str, Any], config: dict[str, Any], deadline: float,
+    attempts: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Bound free callsign route lookup inside the shared request budget."""
+    if (
+        (candidate.get("origin") and candidate.get("destination"))
+        or not (
+            _flight_identity(candidate.get("callsign"))
+            or _flight_identity(candidate.get("flight"))
+        )
+        or time.monotonic() >= deadline
+    ):
+        return candidate
+
+    attempt_deadline = min(
+        deadline, time.monotonic() + ROUTE_ENRICHMENT_TIMEOUT_SECONDS
+    )
+    responses: queue.Queue = queue.Queue(maxsize=1)
+    request_candidate = dict(candidate)
+    request_config = {**config, "request_deadline": attempt_deadline}
+
+    def fetch() -> None:
+        try:
+            responses.put((_fetch_adsbdb_route(request_candidate, request_config), None))
+        except Exception as exc:
+            responses.put((None, exc))
+
+    threading.Thread(target=fetch, daemon=True).start()
+
+    def report(status: str, detail: str) -> None:
+        if attempts is not None:
+            attempts.append({"provider": "adsbdb", "status": status, "detail": detail})
+
+    try:
+        enriched, error = responses.get(timeout=_remaining_request_time(attempt_deadline))
+    except (queue.Empty, ProviderError):
+        report("route_error", "adsbdb time budget exhausted")
+        return candidate
+    if error is not None or not isinstance(enriched, dict):
+        report(
+            "route_error",
+            str(error) if isinstance(error, ProviderError) else "adsbdb unavailable",
+        )
+        return candidate
+    filled = any(enriched.get(key) and not candidate.get(key) for key in ("origin", "destination"))
+    report("route_enriched" if filled else "route_miss", "adsbdb callsign route")
+    return enriched
+
+
 def _fetch_flightaware(config: dict[str, Any]) -> list[dict[str, Any]]:
     api_key = config["flightaware_api_key"]
     all_candidates: list[dict[str, Any]] = []
@@ -1250,7 +1372,7 @@ def _route_record(candidate: Any, now: datetime) -> dict[str, str] | None:
         return None
     source = candidate.get("route_source") or candidate.get("source")
     observed_at = _parse_time(candidate.get("route_observed_at") or candidate.get("observed_at"))
-    if source not in ("flightradar24", "flightaware", "adsblol") or observed_at is None:
+    if source not in ("flightradar24", "flightaware", "adsblol", "adsbdb") or observed_at is None:
         return None
     if not 0 <= (now - observed_at).total_seconds() < ROUTE_MAX_AGE_SECONDS:
         return None
@@ -1415,6 +1537,7 @@ def _format_aircraft(candidate: dict[str, Any]) -> dict[str, Any]:
     return {
         **candidate,
         "aircraft_name": aircraft_name,
+        "logo_url": _airline_logo_url(candidate),
         "source_label": source_labels.get(candidate["source"], candidate["source"]),
         "distance_nm": round(candidate["distance_nm"], 1),
         "distance_display": f"{candidate['distance_nm']:.1f} nm",
@@ -1638,6 +1761,12 @@ def run(input: dict[str, Any]) -> dict[str, Any]:
             nearest.get("origin") and nearest.get("destination")
         ):
             nearest = _try_fr24_summary_route(
+                nearest, config, request_deadline, result["provider_attempts"]
+            )
+            saved_route = _retain_route(nearest, saved_route, now)
+
+        if not (nearest.get("origin") and nearest.get("destination")):
+            nearest = _try_adsbdb_route(
                 nearest, config, request_deadline, result["provider_attempts"]
             )
             saved_route = _retain_route(nearest, saved_route, now)

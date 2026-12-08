@@ -185,13 +185,21 @@ print(transform.run(data)['provider_used'])
                                 check=True, capture_output=True, text=True)
         self.assertEqual(result.stdout.strip(), "adsblol")
 
-    def test_open_only_starts_no_workers(self):
+    def test_open_only_starts_no_paid_workers(self):
         with mock.patch.object(transform, "_now_utc", return_value=FIXED_NOW), \
+                mock.patch.object(transform, "_fetch_json",
+                                  side_effect=transform.ProviderError("HTTP 404")), \
                 mock.patch.object(transform.threading, "Thread") as worker:
             result = transform.run(plugin_input(fixture("adsblol.json"), provider_order="open_only",
                 fr24_api_token="token", flightaware_api_key="key"))
-        worker.assert_not_called()
+        # Free adsbdb route enrich may start one daemon; paid providers stay skipped.
+        self.assertEqual(worker.call_count, 1)
         self.assertEqual(result["provider_used"], "adsblol")
+        self.assertNotIn(
+            "flightradar24",
+            [attempt["provider"] for attempt in result["provider_attempts"]
+             if attempt["status"] not in {"skipped"}],
+        )
 
 
 class GeometryTests(unittest.TestCase):
@@ -586,7 +594,11 @@ class RunTests(unittest.TestCase):
             )
         self.assertEqual(result["provider_used"], "adsblol")
         self.assertEqual([a["status"] for a in result["provider_attempts"]],
-                         ["error", "error", "selected", "route_error"])
+                         ["error", "error", "selected", "route_error", "route_error"])
+        self.assertEqual(
+            [a["provider"] for a in result["provider_attempts"][-2:]],
+            ["flightradar24", "adsbdb"],
+        )
 
     def test_empty_sky_is_not_reported_as_provider_failure(self):
         payload = {"ac": [], "now": int(FIXED_NOW.timestamp() * 1000)}
@@ -1001,6 +1013,8 @@ class ADSBRouteLookupTests(unittest.TestCase):
         def fetch(url, headers=None, **kwargs):
             if url.startswith(transform.FR24_SUMMARY_URL):
                 return {"data": [self.summary] if rows is None else rows}
+            if url.startswith(transform.ADSBD_CALLSIGN_URL):
+                raise transform.ProviderError("HTTP 404")
             raise transform.ProviderError("position search unavailable")
         with mock.patch.object(transform, "_fetch_json", side_effect=fetch) as request:
             result = transform.run(plugin_input(
@@ -1052,7 +1066,9 @@ class ADSBRouteLookupTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 result, _ = self.run_lookup([{**self.summary, **changes}])
                 self.assertEqual(result["aircraft"]["route"], "Route unavailable")
-                self.assertEqual(result["provider_attempts"][-1]["status"], "route_miss")
+                statuses = [attempt["status"] for attempt in result["provider_attempts"]]
+                self.assertIn("route_miss", statuses)
+                self.assertEqual(result["provider_attempts"][-1]["provider"], "adsbdb")
 
     def test_previous_leg_is_skipped_but_ambiguous_active_legs_are_rejected(self):
         prior = {**self.summary, "fr24_id": "previous", "flight_ended": True}
@@ -1063,11 +1079,26 @@ class ADSBRouteLookupTests(unittest.TestCase):
         self.assertEqual(result["aircraft"]["route"], "Route unavailable")
 
     def test_adsb_only_and_no_credentials_make_no_paid_requests(self):
-        with mock.patch.object(transform, "_fetch_json") as request:
+        free_route = {
+            "response": {
+                "flightroute": {
+                    "origin": {"iata_code": "ATL"},
+                    "destination": {"iata_code": "SFO"},
+                }
+            }
+        }
+        with mock.patch.object(transform, "_fetch_json", return_value=free_route) as request:
             for fields in ({"provider_order": "open_only", "fr24_api_token": "token"}, {}):
                 result = transform.run(plugin_input(self.payload, **fields))
                 self.assertEqual(result["provider_used"], "adsblol")
-        request.assert_not_called()
+                self.assertEqual(result["aircraft"]["route"], "ATL → SFO")
+                self.assertEqual(result["aircraft"]["route_source"], "adsbdb")
+        self.assertTrue(request.called)
+        for call in request.call_args_list:
+            url = call.args[0]
+            self.assertTrue(url.startswith(transform.ADSBD_CALLSIGN_URL))
+            self.assertNotIn("flightradar24.com", url)
+            self.assertNotIn("flightaware.com", url)
 
     def test_slow_position_search_leaves_time_for_targeted_summary(self):
         release = threading.Event()
@@ -1107,6 +1138,59 @@ class ADSBRouteLookupTests(unittest.TestCase):
         self.assertEqual(result["aircraft"]["route"], "KATL → KSFO")
         self.assertEqual(result["trmnl_state"]["last_route"]["observed_at"],
                          "2026-08-25T11:00:00+00:00")
+
+
+class AirlineLogoTests(unittest.TestCase):
+    def test_icao_and_iata_callsigns_map_to_matching_airline_logo(self):
+        for callsign, iata in (("QTR804", "QR"), ("QR804", "QR"), ("UAL123", "UA"), ("UA123", "UA")):
+            with self.subTest(callsign=callsign):
+                url = transform._airline_logo_url({"callsign": callsign, "flight": None})
+                self.assertEqual(url, transform.AIRLINE_LOGO_URL.format(iata=iata))
+
+    def test_unknown_airline_has_no_logo(self):
+        self.assertIsNone(transform._airline_logo_url({"callsign": "ZZZ999", "flight": None}))
+
+
+class ADSBDBRouteLookupTests(unittest.TestCase):
+    def setUp(self):
+        self.clock = mock.patch.object(transform, "_now_utc", return_value=FIXED_NOW)
+        self.clock.start()
+        self.addCleanup(self.clock.stop)
+        self.payload = fixture("adsblol.json")
+        self.payload["now"] = FIXED_NOW.timestamp() * 1000
+        self.payload["ac"][0].update(flight="UAL123 ", r="N123UA")
+
+    def test_no_credentials_fills_route_from_adsbdb_callsign(self):
+        free_route = {
+            "response": {
+                "flightroute": {
+                    "origin": {"iata_code": "LHR", "icao_code": "EGLL"},
+                    "destination": {"iata_code": "EWR", "icao_code": "KEWR"},
+                }
+            }
+        }
+        with mock.patch.object(transform, "_fetch_json", return_value=free_route) as request:
+            result = transform.run(plugin_input(self.payload))
+        aircraft = result["aircraft"]
+        self.assertEqual(result["provider_used"], "adsblol")
+        self.assertEqual(aircraft["route"], "LHR → EWR")
+        self.assertEqual(aircraft["route_source"], "adsbdb")
+        self.assertTrue(aircraft["route_enriched"])
+        self.assertEqual(result["trmnl_state"]["last_route"]["source"], "adsbdb")
+        self.assertIn("/UAL123", request.call_args.args[0])
+        self.assertEqual(result["provider_attempts"][-1]["status"], "route_enriched")
+        self.assertEqual(
+            aircraft["logo_url"],
+            transform.AIRLINE_LOGO_URL.format(iata="UA"),
+        )
+
+    def test_unknown_callsign_keeps_route_unavailable(self):
+        with mock.patch.object(
+            transform, "_fetch_json", side_effect=transform.ProviderError("HTTP 404")
+        ):
+            result = transform.run(plugin_input(self.payload))
+        self.assertEqual(result["aircraft"]["route"], "Route unavailable")
+        self.assertEqual(result["provider_attempts"][-1]["status"], "route_error")
 
 
 class LocationTests(unittest.TestCase):

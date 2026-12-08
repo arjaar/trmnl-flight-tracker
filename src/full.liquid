@@ -59,6 +59,13 @@ classes so device fonts, responsive sizes, and content fitting stay native.
     stroke: #fff;
     stroke-width: .7;
   }
+
+  .airline-logo {
+    display: block;
+    max-height: 48px;
+    width: auto;
+    object-fit: contain;
+  }
 </style>
 
 {% if has_aircraft or status == "no_aircraft" %}
@@ -111,6 +118,9 @@ classes so device fonts, responsive sizes, and content fitting stay native.
     {% if has_aircraft %}
       <div class="flex flex--col flex--left stretch gap--small lg:gap--large">
         <div class="flex flex--col flex--left gap--none w--full">
+          {% if aircraft.logo_url %}
+            <img class="airline-logo image-dither" src="{{ aircraft.logo_url }}" alt="{{ aircraft.operator | default: '' }}" width="64" height="64">
+          {% endif %}
           <span class="label lg:label--large">Closest contact</span>
           <span class="value value--large lg:value--xlarge" data-value-fit="true">{{ aircraft.identifier }}</span>
           <span class="title lg:title--large w--full" data-clamp="1">{{ aircraft.operator | default: "Airline unavailable" }}</span>
