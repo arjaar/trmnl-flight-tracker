@@ -108,7 +108,6 @@ custom_fields:
   category: travel
   github_url: https://github.com/arjaar/trmnl-flight-tracker
 name: Overhead Flight Tracker
-description: >-
-  Find the closest aircraft overhead with a live radar scope, flight details
-  and configurable observation location.
+# TRMNL plugin create API caps description at 35 characters.
+description: Closest aircraft on live radar
 refresh_interval: 15
