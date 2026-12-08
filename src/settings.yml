@@ -8,28 +8,11 @@ framework_version: latest
 serverless_language: python
 refresh_interval_floor: ''
 polling_url: 'https://api.adsb.lol/v2/point/{% if lat_lon != blank %}{{ lat_lon | split: '','' | first | strip }}/{{ lat_lon | split: '','' | last | strip }}{% else %}{{ latitude }}/{{ longitude }}{% endif %}/{{ radius_nm }}'
-polling_headers: Accept=application/json
-polling_body: ''
+polling_headers:
+polling_body:
+id: 563602
 oauth_enabled: 'false'
 oauth_pkce_enabled: 'no'
-oauth_authorize_url: ''
-oauth_token_url: ''
-oauth_scopes: ''
-oauth_scope_separator: ''
-oauth_refresh_url: ''
-oauth_auth_params: ''
-oauth_token_headers: ''
-oauth_token_site: ''
-oauth_token_params: ''
-oauth_token_request_auth_method: ''
-oauth_body_format: ''
-oauth_token_response_metadata: ''
-oauth_authorization_method: ''
-oauth_refresh_params: ''
-oauth_token_field_name: ''
-oauth_expiry_field_name: ''
-oauth_expiry_strategy: ''
-oauth_fixed_expiry_ms: ''
 custom_fields:
 - keyname: lat_lon
   field_type: lat_lon
@@ -101,13 +84,9 @@ custom_fields:
 - keyname: author_bio
   name: About This Plugin
   field_type: author_bio
-  description: >-
-    Developed and maintained by Arjun. Based on the original work by Barrett
-    Woodside. Support and bug reports:
-    <a href="https://github.com/arjaar/trmnl-flight-tracker/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
+  description: 'Developed and maintained by Arjun. Based on the original work by Barrett Woodside. Support and bug reports: <a href="https://github.com/arjaar/trmnl-flight-tracker/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.'
   category: travel
   github_url: https://github.com/arjaar/trmnl-flight-tracker
 name: Overhead Flight Tracker
-# TRMNL plugin create API caps description at 35 characters.
 description: Closest aircraft on live radar
 refresh_interval: 15
