@@ -317,6 +317,12 @@ Official references:
 
 ## API, cost, and licensing caveats
 
+Public Recipe installs leave ADSB.lol credential-free. Flightradar24 and
+FlightAware stay optional password fields so each installer supplies **their own**
+API credentials under **their** plan. Do not embed shared keys. A personal website
+subscription is not an API credential and may not license public or commercial
+display—confirm current provider terms before enabling paid sources.
+
 ### Flightradar24
 
 The project uses the documented
@@ -364,6 +370,13 @@ position freshness vary by region. ADSB.lol says rate limits are dynamic and
 that a feeder-obtained API key may be required in the future. The display keeps
 source attribution visible when ADSB.lol is selected; redistribution or a
 derived database may create additional ODbL obligations.
+
+When paid providers leave a route incomplete, the transform may query
+[adsbdb](https://www.adsbdb.com/) by callsign for a static origin/destination.
+That table is separate from live ADS-B positions; treat it as approximate
+schedule-style data. Airline logos on the full layout load from a public IATA
+image CDN keyed by the flight's airline code and are omitted when the code is
+unknown.
 
 ### Airline name resolution
 
