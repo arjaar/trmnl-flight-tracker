@@ -94,6 +94,7 @@ AIRLINE_NAMES = {
     "HAL": "Hawaiian Airlines",
     "IBE": "Iberia",
     "ICE": "Icelandair",
+    "IGO": "IndiGo",
     "ITY": "ITA Airways",
     "JAL": "Japan Airlines",
     "JIA": "PSA Airlines",
@@ -191,6 +192,7 @@ IATA_TO_ICAO = {
     "EY": "ETD",
     "F9": "FFT",
     "FI": "ICE",
+    "6E": "IGO",
     "FR": "RYR",
     "FX": "FDX",
     "G3": "GLO",
@@ -1123,7 +1125,13 @@ def _fetch_adsbdb_route(
     enriched["destination"] = _clean_text(
         _coalesce(candidate.get("destination"), summary_destination)
     )
-    filled = any(enriched.get(key) and not candidate.get(key) for key in ("origin", "destination"))
+    airline = route.get("airline")
+    if not enriched.get("operator") and isinstance(airline, dict):
+        enriched["operator"] = _clean_text(airline.get("name"))
+    filled = any(
+        enriched.get(key) and not candidate.get(key)
+        for key in ("origin", "destination", "operator")
+    )
     if filled:
         enriched["route_enriched"] = True
         enriched["route_source"] = "adsbdb"

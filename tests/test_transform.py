@@ -1164,6 +1164,7 @@ class ADSBDBRouteLookupTests(unittest.TestCase):
         free_route = {
             "response": {
                 "flightroute": {
+                    "airline": {"name": "United Airlines", "icao": "UAL", "iata": "UA"},
                     "origin": {"iata_code": "LHR", "icao_code": "EGLL"},
                     "destination": {"iata_code": "EWR", "icao_code": "KEWR"},
                 }
@@ -1183,6 +1184,30 @@ class ADSBDBRouteLookupTests(unittest.TestCase):
             aircraft["logo_url"],
             transform.AIRLINE_LOGO_URL.format(iata="UA"),
         )
+
+    def test_adsbdb_fills_missing_operator_from_airline_name(self):
+        # Unknown ICAO: local AIRLINE_NAMES miss; adsbdb airline.name must fill.
+        candidate = {
+            "callsign": "ZZZ999", "flight": "ZZZ999", "registration": "N999ZZ",
+            "source": "adsblol", "origin": None, "destination": None, "operator": None,
+        }
+        free_route = {
+            "response": {
+                "flightroute": {
+                    "airline": {"name": "IndiGo", "icao": "IGO", "iata": "6E"},
+                    "origin": {"iata_code": "BLR"},
+                    "destination": {"iata_code": "COK"},
+                }
+            }
+        }
+        with mock.patch.object(transform, "_fetch_json", return_value=free_route):
+            enriched = transform._fetch_adsbdb_route(
+                candidate, {"request_deadline": transform.time.monotonic() + 1}
+            )
+        self.assertEqual(enriched["operator"], "IndiGo")
+        self.assertEqual(enriched["origin"], "BLR")
+        self.assertEqual(enriched["destination"], "COK")
+        self.assertTrue(enriched["route_enriched"])
 
     def test_unknown_callsign_keeps_route_unavailable(self):
         with mock.patch.object(
