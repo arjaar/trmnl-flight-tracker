@@ -87,6 +87,6 @@ custom_fields:
   description: 'Developed and maintained by Arjun. Based on the original work by Barrett Woodside. Support and bug reports: <a href="https://github.com/arjaar/trmnl-flight-tracker/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.'
   category: travel
   github_url: https://github.com/arjaar/trmnl-flight-tracker
-name: Overhead Flight Tracker
+name: Eye in the Sky
 description: Closest aircraft on live radar
 refresh_interval: 15

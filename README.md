@@ -1,4 +1,4 @@
-# TRMNL Overhead Flight Tracker
+# TRMNL Eye in the Sky
 
 A current-format TRMNL polling plugin that plots the closest fresh, airborne
 aircraft on a configurable radar scope centered on a latitude/longitude. It
