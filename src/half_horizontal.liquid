@@ -6,10 +6,10 @@
         <span class="value value--xxlarge lg:value--xxxlarge" data-value-fit="true">{{ aircraft.identifier }}</span>
         {% if aircraft.operator %}
           <span class="title lg:title--xlarge" data-clamp="1">{{ aircraft.operator }}</span>
-          <span class="description lg:description--large" data-clamp="1">{{ aircraft.route }} · {{ aircraft.aircraft_label }}</span>
+          <span class="description lg:description--xlarge" data-clamp="1">{{ aircraft.route }} · {{ aircraft.aircraft_label }}</span>
         {% else %}
           <span class="title lg:title--xlarge" data-clamp="1">{{ aircraft.route }}</span>
-          <span class="description lg:description--large" data-clamp="1">{{ aircraft.aircraft_label }}</span>
+          <span class="description lg:description--xlarge" data-clamp="1">{{ aircraft.aircraft_label }}</span>
         {% endif %}
       </div>
     </div>
@@ -51,7 +51,7 @@
 {% else %}
   <div class="layout layout--col layout--center">
     <span class="value value--large lg:value--xlarge" data-value-fit="true">No aircraft</span>
-    <span class="description lg:description--large" data-clamp="3">{{ message }}</span>
+    <span class="description lg:description--xlarge" data-clamp="3">{{ message }}</span>
   </div>
   <div class="title_bar title_bar--small">
     <span class="title">Overhead Flight Tracker</span>

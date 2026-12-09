@@ -5,10 +5,10 @@
       <span class="value value--xlarge lg:value--xxlarge" data-value-fit="true">{{ aircraft.identifier }}</span>
       {% if aircraft.operator %}
         <span class="title lg:title--xlarge w--full" data-clamp="1">{{ aircraft.operator }}</span>
-        <span class="description lg:description--large w--full" data-clamp="1">{{ aircraft.route }} · {{ aircraft.aircraft_label }}</span>
+        <span class="description lg:description--xlarge w--full" data-clamp="1">{{ aircraft.route }} · {{ aircraft.aircraft_label }}</span>
       {% else %}
         <span class="title lg:title--xlarge w--full" data-clamp="1">{{ aircraft.route }}</span>
-        <span class="description lg:description--large w--full" data-clamp="1">{{ aircraft.aircraft_label }}</span>
+        <span class="description lg:description--xlarge w--full" data-clamp="1">{{ aircraft.aircraft_label }}</span>
       {% endif %}
     </div>
     <div class="divider"></div>
@@ -38,7 +38,7 @@
         <div class="meta"></div>
         <div class="content">
           <span class="value lg:value--large lg:portrait:value--xlarge">{{ aircraft.vertical_trend_short }}</span>
-          <span class="label lg:label--large lg:portrait:label--xxlarge" data-clamp="2">{{ aircraft.heading_compass }} heading</span>
+          <span class="label lg:label--large lg:portrait:label--xxlarge" data-clamp="2">Vertical trend</span>
         </div>
       </div>
     </div>
@@ -50,9 +50,9 @@
   </div>
 {% else %}
   <div class="layout layout--col layout--center">
-    <span class="value value--large">No aircraft</span>
-    <span class="title">{{ message }}</span>
-    <span class="description">{{ location_label }}</span>
+    <span class="value value--large lg:value--xlarge">No aircraft</span>
+    <span class="title lg:title--large text-center">{{ message }}</span>
+    <span class="description lg:description--xlarge text-center">{{ location_label }}</span>
   </div>
   <div class="title_bar">
     <span class="title portrait:hidden">Overhead Flight Tracker</span>

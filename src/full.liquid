@@ -45,7 +45,6 @@ classes so device fonts, responsive sizes, and content fitting stay native.
   .radar-scope .radar-north-label {
     fill: #000;
     font-family: var(--label-font-family);
-    font-size: 3.2px;
     text-anchor: middle;
     dominant-baseline: central;
   }
@@ -103,7 +102,7 @@ classes so device fonts, responsive sizes, and content fitting stay native.
 
         <g transform="translate({{ scope.north_x }} {{ scope.north_y }})">
           <circle class="radar-north-disc" cx="0" cy="0" r="2.5" />
-          <text class="radar-north-label" x="0" y=".2">N</text>
+          <text class="radar-north-label" x="0" y=".2" font-size="3.2">N</text>
         </g>
         </svg>
       </div>
@@ -122,7 +121,7 @@ classes so device fonts, responsive sizes, and content fitting stay native.
             <span class="label lg:label--large">Closest contact</span>
             <span class="value value--large lg:value--xlarge" data-value-fit="true">{{ aircraft.identifier }}</span>
             <span class="title lg:title--large w--full" data-clamp="1">{{ aircraft.operator | default: "Airline unavailable" }}</span>
-            <span class="description lg:description--large w--full" data-clamp="1">{{ aircraft.route }}</span>
+            <span class="description lg:description--xlarge w--full" data-clamp="1">{{ aircraft.route }}</span>
             <span class="label lg:label--large w--full" data-clamp="2">{{ aircraft.registration | default: "Registration unavailable" }} · {{ aircraft.aircraft_name | default: aircraft.aircraft_type | default: "Aircraft unavailable" }}</span>
           </div>
           {% if aircraft.logo_url %}
@@ -150,7 +149,7 @@ classes so device fonts, responsive sizes, and content fitting stay native.
           <div class="flex flex--col flex--left flex--center-y gap--none">
             <span class="value lg:value--large">{{ aircraft.vertical_trend_short }}</span>
             <span class="label lg:label--large">Vertical trend</span>
-            <span class="description lg:description--large w--full" data-clamp="1">{{ aircraft.vertical_rate_display }}</span>
+            <span class="description lg:description--xlarge w--full" data-clamp="1">{{ aircraft.vertical_rate_display }}</span>
           </div>
           <div class="flex flex--col flex--left flex--center-y gap--none">
             {% if aircraft.direction_deg != nil %}
@@ -166,7 +165,7 @@ classes so device fonts, responsive sizes, and content fitting stay native.
       <div class="flex flex--col flex--left flex--center-y stretch gap lg:gap--large">
         <span class="label lg:label--large">Scope clear</span>
         <span class="title title--large lg:title--xxlarge">No fresh aircraft within {{ search_radius_nm | round }} NM.</span>
-        <span class="description lg:description--large">Centered on {{ location_label }}.<br>Map up: {{ scope.map_up_compass }} · {{ scope.map_up_bearing_deg }}° true.</span>
+        <span class="description lg:description--xlarge">Centered on {{ location_label }}.<br>Map up: {{ scope.map_up_compass }} · {{ scope.map_up_bearing_deg }}° true.</span>
       </div>
     {% endif %}
   </div>
@@ -184,13 +183,13 @@ classes so device fonts, responsive sizes, and content fitting stay native.
     {% if status == "configuration_error" %}
       <span class="label lg:label--large">Configuration error</span>
       <span class="title title--large lg:title--xxlarge">Tracker not configured</span>
-      <span class="description lg:description--large text--center" data-clamp="3">{{ message }}</span>
-      <span class="description lg:description--large">Check the plugin location and map settings.</span>
+      <span class="description lg:description--xlarge text--center" data-clamp="3">{{ message }}</span>
+      <span class="description lg:description--xlarge">Check the plugin location and map settings.</span>
     {% else %}
       <span class="label lg:label--large">Provider error</span>
       <span class="title title--large lg:title--xxlarge">Aircraft data unavailable</span>
-      <span class="description lg:description--large text--center" data-clamp="3">{{ message }}</span>
-      <span class="description lg:description--large">The tracker will retry on the next refresh.</span>
+      <span class="description lg:description--xlarge text--center" data-clamp="3">{{ message }}</span>
+      <span class="description lg:description--xlarge">The tracker will retry on the next refresh.</span>
     {% endif %}
   </div>
   <div class="title_bar">
